@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { postService, type Post } from '../../services/post'
-import { ImagePlus, X, Trash2, Send, Camera } from 'lucide-react'
+import { X, Trash2, Send, Camera } from 'lucide-react'
 
 function timeAgo(dateStr: string): string {
   const now = Date.now()

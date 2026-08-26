@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Utensils, BarChart3, Calendar, PlusCircle, Coffee, Pizza } from 'lucide-react'
 import { mealService } from '../services/meal'
 import type { Meal, FoodStatistic } from '../services/meal'
+import NutritionBudget from './dashboard/NutritionBudget'
 
 const Home: React.FC = () => {
   const [recentMeals, setRecentMeals] = useState<Meal[]>([])
@@ -149,6 +150,8 @@ const Home: React.FC = () => {
           </div>
         </Link>
       </div>
+
+      <NutritionBudget />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* 最近记录 */}

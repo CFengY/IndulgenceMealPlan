@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Sun,
   Moon,
+  Target,
 } from 'lucide-react'
 
 const Layout: React.FC = () => {
@@ -37,6 +38,7 @@ const Layout: React.FC = () => {
     { name: '添加记录', path: '/meals/new', icon: PlusCircle },
     { name: '范围查询', path: '/stats', icon: BarChart3 },
     { name: '日历视图', path: '/calendar', icon: Calendar },
+    { name: '营养目标', path: '/goals', icon: Target },
   ]
 
   return (
