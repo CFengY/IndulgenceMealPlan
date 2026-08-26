@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func Setup(r *gin.Engine, hMeal *handler.MealHandler, hLogin *handler.LoginHandler, hChat *handler.ChatHandler, hPost *handler.PostHandler, hProfile *handler.HealthProfileHandler, hDashboard *handler.NutritionDashboardHandler, uploadDir string) {
+func Setup(r *gin.Engine, hMeal *handler.MealHandler, hLogin *handler.LoginHandler, hChat *handler.ChatHandler, hPost *handler.PostHandler, hProfile *handler.HealthProfileHandler, hDashboard *handler.NutritionDashboardHandler, hIndulgence *handler.IndulgenceMealHandler, uploadDir string) {
 	r.Use(middleware.RequestLogger())
 	r.Use(corspkg.New(middleware.CORS()))
 
@@ -33,6 +33,10 @@ func Setup(r *gin.Engine, hMeal *handler.MealHandler, hLogin *handler.LoginHandl
 		api.GET("/health-profile", hProfile.Get)
 		api.PUT("/health-profile", hProfile.Upsert)
 		api.GET("/nutrition/dashboard", hDashboard.Get)
+		api.POST("/indulgence-meals", hIndulgence.Create)
+		api.GET("/indulgence-meals", hIndulgence.List)
+		api.DELETE("/indulgence-meals/:id", hIndulgence.Delete)
+		api.GET("/indulgence-meals/:id/impact", hIndulgence.Impact)
 	}
 
 	authApi := r.Group("/api/v1/auth")

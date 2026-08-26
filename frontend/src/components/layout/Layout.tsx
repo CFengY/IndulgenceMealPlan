@@ -17,6 +17,7 @@ import {
   Sun,
   Moon,
   Target,
+  Sparkles,
 } from 'lucide-react'
 
 const Layout: React.FC = () => {
@@ -39,6 +40,7 @@ const Layout: React.FC = () => {
     { name: '范围查询', path: '/stats', icon: BarChart3 },
     { name: '日历视图', path: '/calendar', icon: Calendar },
     { name: '营养目标', path: '/goals', icon: Target },
+    { name: '放纵餐计划', path: '/indulgence-meals', icon: Sparkles },
   ]
 
   return (

@@ -13,6 +13,7 @@ import Stats from './components/stats/Stats'
 import Calendar from './components/stats/Calendar'
 import Timeline from './components/posts/Timeline'
 import HealthGoals from './components/goals/HealthGoals'
+import IndulgenceMeals from './components/goals/IndulgenceMeals'
 
 function App() {
   return (
@@ -37,6 +38,7 @@ function App() {
             <Route path="calendar" element={<Calendar />} />
             <Route path="posts" element={<Timeline />} />
             <Route path="goals" element={<HealthGoals />} />
+            <Route path="indulgence-meals" element={<IndulgenceMeals />} />
           </Route>
 
           {/* 默认重定向 */}
