@@ -92,5 +92,10 @@ func (h *IndulgenceMealHandler) Impact(c *gin.Context) {
 		c.JSON(404, gin.H{"error": "计划餐或营养目标不存在"})
 		return
 	}
-	c.JSON(200, gin.H{"data": impact})
+	remainingMeals := 3
+	if value := c.Query("remaining_meals"); value != "" {
+		remainingMeals, e = strconv.Atoi(value)
+		if e != nil || remainingMeals < 1 || remainingMeals > 6 { c.JSON(400, gin.H{"error": "remaining_meals 必须为 1-6"}); return }
+	}
+	c.JSON(200, gin.H{"data": gin.H{"impact": impact, "compensation": service.BuildCompensationAdvice(impact.Today.Remaining, remainingMeals)}})
 }
