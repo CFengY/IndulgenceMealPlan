@@ -2,5 +2,6 @@
 .vscode
 CLAUDE.md
 .DS_Store
+.worktrees/
 plans
 config-myself.yaml
