@@ -66,12 +66,15 @@ func main() {
 	profileHandler := handler.NewHealthProfileHandler(profileSvc)
 	nutritionDashboardSvc := service.NewNutritionDashboardService(profileRepo, mealRepo)
 	nutritionDashboardHandler := handler.NewNutritionDashboardHandler(nutritionDashboardSvc)
+	indulgenceRepo := repository.NewIndulgenceMealRepository(global.DB)
+	indulgenceSvc := service.NewIndulgenceMealService(indulgenceRepo, profileRepo, mealRepo)
+	indulgenceHandler := handler.NewIndulgenceMealHandler(indulgenceSvc)
 
 	// 初始化路由
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(gin.Recovery())
-	router.Setup(r, mealHandler, loginHandler, chatHandler, postHandler, profileHandler, nutritionDashboardHandler, global.Config.Upload.Dir)
+	router.Setup(r, mealHandler, loginHandler, chatHandler, postHandler, profileHandler, nutritionDashboardHandler, indulgenceHandler, global.Config.Upload.Dir)
 
 	// 创建 HTTP 服务器
 	srv := &http.Server{
