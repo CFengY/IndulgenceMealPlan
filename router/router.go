@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func Setup(r *gin.Engine, hMeal *handler.MealHandler, hLogin *handler.LoginHandler, hChat *handler.ChatHandler, hPost *handler.PostHandler, uploadDir string) {
+func Setup(r *gin.Engine, hMeal *handler.MealHandler, hLogin *handler.LoginHandler, hChat *handler.ChatHandler, hPost *handler.PostHandler, hProfile *handler.HealthProfileHandler, hDashboard *handler.NutritionDashboardHandler, uploadDir string) {
 	r.Use(middleware.RequestLogger())
 	r.Use(corspkg.New(middleware.CORS()))
 
@@ -18,7 +18,7 @@ func Setup(r *gin.Engine, hMeal *handler.MealHandler, hLogin *handler.LoginHandl
 	{
 		api.POST("/meals", hMeal.Create)
 		api.GET("/meals/range", hMeal.ListByDateRange)
-			api.GET("/meals/export", hMeal.ExportCSV)
+		api.GET("/meals/export", hMeal.ExportCSV)
 		api.GET("/meals", hMeal.GetMeals)
 		api.PUT("/meals/:id", hMeal.Update)
 		api.DELETE("/meals/:id", hMeal.Delete)
@@ -29,6 +29,10 @@ func Setup(r *gin.Engine, hMeal *handler.MealHandler, hLogin *handler.LoginHandl
 		api.POST("/posts", hPost.Create)
 		api.GET("/posts", hPost.GetTimeline)
 		api.DELETE("/posts/:id", hPost.Delete)
+
+		api.GET("/health-profile", hProfile.Get)
+		api.PUT("/health-profile", hProfile.Upsert)
+		api.GET("/nutrition/dashboard", hDashboard.Get)
 	}
 
 	authApi := r.Group("/api/v1/auth")

@@ -61,11 +61,17 @@ func main() {
 	postSvc := service.NewPostService(postRepo, global.Config.Upload.Dir, global.Config.Upload.MaxSize)
 	postHandler := handler.NewPostHandler(postSvc)
 
+	profileRepo := repository.NewHealthProfileRepository(global.DB)
+	profileSvc := service.NewHealthProfileService(profileRepo)
+	profileHandler := handler.NewHealthProfileHandler(profileSvc)
+	nutritionDashboardSvc := service.NewNutritionDashboardService(profileRepo, mealRepo)
+	nutritionDashboardHandler := handler.NewNutritionDashboardHandler(nutritionDashboardSvc)
+
 	// 初始化路由
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(gin.Recovery())
-	router.Setup(r, mealHandler, loginHandler, chatHandler, postHandler, global.Config.Upload.Dir)
+	router.Setup(r, mealHandler, loginHandler, chatHandler, postHandler, profileHandler, nutritionDashboardHandler, global.Config.Upload.Dir)
 
 	// 创建 HTTP 服务器
 	srv := &http.Server{

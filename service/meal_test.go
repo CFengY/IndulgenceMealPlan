@@ -130,9 +130,11 @@ func TestMealService_ListByDateRange_Success(t *testing.T) {
 	mockRepo := new(repository.MockMealRepository)
 	records := []model.Meal{{FoodName: "范围查询食物"}}
 	stats := []model.FoodStatistic{{FoodName: "范围查询食物", Count: 1}}
+	nutritionSummary := &model.NutritionSummary{Calories: 500, ProteinG: 30, FatG: 20, CarbsG: 50}
 
 	mockRepo.On("ListByDateRange", uint(1), mock.Anything, mock.Anything).Return(records, nil)
 	mockRepo.On("StatisticsByDateRange", uint(1), mock.Anything, mock.Anything).Return(stats, nil)
+	mockRepo.On("NutritionByDateRange", uint(1), mock.Anything, mock.Anything).Return(nutritionSummary, nil)
 
 	svc := NewMealService(mockRepo, "./testdata", 10<<20)
 
@@ -145,6 +147,7 @@ func TestMealService_ListByDateRange_Success(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, result.Records, 1)
 	assert.Len(t, result.Statistics, 1)
+	assert.Equal(t, 500.0, result.NutritionSummary.Calories)
 	mockRepo.AssertExpectations(t)
 }
 

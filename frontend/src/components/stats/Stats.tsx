@@ -310,7 +310,7 @@ const Stats: React.FC = () => {
                     </thead>
                     <tbody className="divide-y divide-gray-200">
                       {result.records.map((record) => (
-                        <tr key={record.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                        <tr key={record.ID} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                           <td className="py-4 px-6 text-gray-800 dark:text-gray-100">{record.meal_date}</td>
                           <td className="py-4 px-6 font-medium text-gray-800 dark:text-gray-100">{record.food_name}</td>
                           <td className="py-4 px-6">
