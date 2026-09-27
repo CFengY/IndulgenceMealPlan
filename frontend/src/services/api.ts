@@ -1,6 +1,5 @@
 import axios from 'axios'
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+import { API_BASE_URL, withBase } from '../utils/base'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -30,7 +29,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       // token 过期或无效
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      window.location.href = withBase('/login')
     }
     return Promise.reject(error)
   }

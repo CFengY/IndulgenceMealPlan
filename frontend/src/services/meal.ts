@@ -1,4 +1,5 @@
 import api from './api'
+import { API_BASE_URL, withBase } from '../utils/base'
 
 export interface Meal {
   ID: number
@@ -108,7 +109,7 @@ export const mealService = {
 
   exportCSV: async (startDate: string, endDate: string): Promise<void> => {
     const token = localStorage.getItem('token')
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+    const baseUrl = API_BASE_URL
     const response = await fetch(
       `${baseUrl}/api/v1/meals/export?start_date=${startDate}&end_date=${endDate}`,
       { headers: { Authorization: `Bearer ${token}` } }
@@ -127,6 +128,6 @@ export const mealService = {
   },
 
   getImageUrl: (filename: string): string => {
-    return `/images/${filename}`
+    return withBase(`/images/${filename}`)
   },
 }

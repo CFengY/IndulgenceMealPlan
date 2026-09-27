@@ -1,4 +1,5 @@
 import api from './api'
+import { withBase } from '../utils/base'
 
 export interface Post {
   ID: number
@@ -42,6 +43,6 @@ export const postService = {
   },
 
   getImageUrl: (filename: string): string => {
-    return `/images/${filename}`
+    return withBase(`/images/${filename}`)
   },
 }

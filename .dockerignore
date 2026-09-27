@@ -1,0 +1,32 @@
+# 版本控制 / 编辑器
+.git
+.gitignore
+.DS_Store
+.vscode
+.claude
+.worktrees/
+.codegraph/
+
+# 前端（暂不打进镜像）
+frontend/
+
+# 运行时产物，不进镜像
+uploads/
+logs.log
+*.log
+
+# 配置：绝不打进镜像（含密钥），运行时挂载
+config.yaml
+config-myself.yaml
+deploy/
+
+# 文档与计划
+docs/
+plans/
+readme.image/
+*.md
+
+# Docker 自身
+Dockerfile
+.dockerignore
+docker-compose.yml

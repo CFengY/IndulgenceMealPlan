@@ -5,3 +5,8 @@ CLAUDE.md
 .worktrees/
 plans
 config-myself.yaml
+.env
+deploy/config-myself.yaml
+
+# 镜像导出产物
+*.tar.gz

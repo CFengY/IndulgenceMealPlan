@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { BASE_PATH } from './utils/base'
 import { AuthProvider } from './contexts/AuthContext'
 import PrivateRoute from './components/common/PrivateRoute'
 import Layout from './components/layout/Layout'
@@ -17,7 +18,8 @@ import IndulgenceMeals from './components/goals/IndulgenceMeals'
 
 function App() {
   return (
-    <Router>
+    // basename 跟随部署路径，子路径部署时所有 <Link> 会自动带上前缀
+    <Router basename={BASE_PATH || '/'}>
       <AuthProvider>
         <Routes>
           {/* 公开路由 */}
