@@ -1,176 +1,88 @@
-import React, { useState } from 'react'
-import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom'
-import { useAuth } from '../../contexts/AuthContext'
-import { useDarkMode } from '../../hooks/useDarkMode'
-import ChatBot from '../chat/ChatBot'
+import { useEffect, useRef } from 'react'
+import { Outlet, Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import {
-  Home,
-  Utensils,
-  BarChart3,
-  Calendar,
-  PlusCircle,
-  LogOut,
-  Menu,
-  X,
-  User,
-  MessageSquare,
-  Sun,
-  Moon,
-  Target,
-  Sparkles,
+  House, BookOpen, ChartNoAxesCombined, CalendarDays, CirclePlus, LogOut,
+  Menu, X, MessageSquare, Target, Soup, UserRound,
 } from 'lucide-react'
+import { useAuth } from '../../contexts/session'
+import ChatBot from '../chat/ChatBot'
+import { Brand, ThemeSwitch } from '../common/Brand'
+import './layout.css'
 
-const Layout: React.FC = () => {
+const navigation = [
+  { path: '/', label: '今日概览', icon: House },
+  { path: '/meals', label: '用餐记录', icon: BookOpen },
+  { path: '/meals/new', label: '添加记录', icon: CirclePlus },
+  { path: '/calendar', label: '用餐日历', icon: CalendarDays },
+  { path: '/stats', label: '统计分析', icon: ChartNoAxesCombined },
+  { path: '/goals', label: '营养目标', icon: Target },
+  { path: '/indulgence-meals', label: '放纵餐计划', icon: Soup },
+  { path: '/posts', label: '美食动态', icon: MessageSquare },
+]
+
+function Navigation({ close }: { close?: () => void }) {
   const { user, logout } = useAuth()
-  const { isDark, toggleDark } = useDarkMode()
   const navigate = useNavigate()
-  const location = useLocation()
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  const displayName = user?.name || user?.username || '我的账号'
 
-  const handleLogout = async () => {
+  async function signOut() {
     await logout()
+    close?.()
     navigate('/login')
   }
 
-  const navigation = [
-    { name: '首页', path: '/', icon: Home },
-    { name: '动态', path: '/posts', icon: MessageSquare },
-    { name: '我的记录', path: '/meals', icon: Utensils },
-    { name: '添加记录', path: '/meals/new', icon: PlusCircle },
-    { name: '范围查询', path: '/stats', icon: BarChart3 },
-    { name: '日历视图', path: '/calendar', icon: Calendar },
-    { name: '营养目标', path: '/goals', icon: Target },
-    { name: '放纵餐计划', path: '/indulgence-meals', icon: Sparkles },
-  ]
-
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* 导航栏 */}
-      <nav className="bg-white dark:bg-gray-800 shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center">
-              <button
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden p-2 rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-200"
-              >
-                {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-              </button>
-              <div className="flex items-center ml-4 md:ml-0">
-                <Utensils className="h-8 w-8 text-blue-500" />
-                <span className="ml-2 text-xl font-bold text-gray-800 dark:text-gray-100">放纵餐计划</span>
-              </div>
-            </div>
-
-            <div className="hidden md:flex items-center space-x-4">
-              <button
-                onClick={toggleDark}
-                className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600 transition"
-                title={isDark ? '切换亮色模式' : '切换暗色模式'}
-              >
-                {isDark ? <Sun size={18} /> : <Moon size={18} />}
-              </button>
-              <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-400">
-                <User size={18} />
-                <span>{user?.name || user?.username}</span>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="flex items-center space-x-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:text-gray-900 hover:bg-gray-100 dark:hover:bg-gray-600 dark:bg-gray-700 rounded-lg transition"
-              >
-                <LogOut size={18} />
-                <span>退出</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* 移动端菜单 */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden bg-white dark:bg-gray-800 border-b">
-          <div className="px-2 pt-2 pb-3 space-y-1">
-            {navigation.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center px-3 py-2 rounded-md text-base font-medium ${
-                  location.pathname === item.path
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'
-                }`}
-              >
-                <item.icon className="mr-3 h-5 w-5" />
-                {item.name}
-              </Link>
-            ))}
-            <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-              <div className="flex items-center">
-                <User size={16} className="mr-2" />
-                {user?.name || user?.username}
-              </div>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="w-full flex items-center px-3 py-2 text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 dark:bg-gray-900 rounded-md"
-            >
-              <LogOut className="mr-3 h-5 w-5" />
-              退出登录
-            </button>
-          </div>
-        </div>
+  return <>
+    <header>
+      <Link to="/" onClick={close}><Brand /></Link>
+      {close && <button className="round-button" type="button" aria-label="关闭菜单" onClick={close}><X size={19} /></button>}
+    </header>
+    <nav aria-label="功能导航">
+      {navigation.map(({ path, label, icon: Icon }) =>
+        <NavLink key={path} to={path} end onClick={close}
+          className={({ isActive }) => isActive || (path === '/meals' && pathname.startsWith('/meals/edit/')) ? 'current' : ''}>
+          <Icon size={20} />{label}
+        </NavLink>
       )}
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="md:flex">
-          {/* 侧边栏（桌面端） */}
-          <div className="hidden md:block w-64 flex-shrink-0 mr-8">
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4">
-              <div className="mb-6">
-                <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">导航</h2>
-                <nav className="space-y-2">
-                  {navigation.map((item) => (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className={`flex items-center px-3 py-2 rounded-lg transition ${
-                        location.pathname === item.path
-                          ? 'bg-blue-50 text-blue-600 font-medium'
-                          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
-                      }`}
-                    >
-                      <item.icon className="mr-3 h-5 w-5" />
-                      {item.name}
-                    </Link>
-                  ))}
-                </nav>
-              </div>
-
-              <div className="pt-4 border-t">
-                <div className="flex items-center px-3 py-2 text-gray-600 dark:text-gray-400">
-                  <User className="mr-3 h-5 w-5" />
-                  <div>
-                    <p className="font-medium">{user?.name || user?.username}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">欢迎回来</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 主内容区 */}
-          <div className="flex-1">
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-              <Outlet />
-            </div>
-          </div>
-        </div>
+    </nav>
+    <footer>
+      <div className="account-row">
+        <i>{user?.username ? displayName[0].toUpperCase() : <UserRound size={18} />}</i>
+        <span className="truncate" title={displayName}>{displayName}</span>
+        {!close && <ThemeSwitch />}
       </div>
-
-      <ChatBot />
-    </div>
-  )
+      <button type="button" onClick={signOut}><LogOut size={18} />退出登录</button>
+    </footer>
+  </>
 }
 
-export default Layout
+export default function Layout() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    dialog.current?.close()
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return <div className="journal">
+    <aside className="side-panel"><Navigation /></aside>
+    <header className="mobile-header">
+      <Link to="/"><Brand /></Link>
+      <ChatBot />
+      <ThemeSwitch />
+      <button type="button" className="round-button" aria-label="打开菜单" aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}><Menu size={21} /></button>
+    </header>
+    <dialog aria-label="菜单" ref={dialog} className="nav-drawer" onClick={e => {
+      if (e.target === e.currentTarget) dialog.current?.close()
+    }}>
+      <div className="side-panel">
+        <Navigation close={() => dialog.current?.close()} />
+      </div>
+    </dialog>
+    <main className="journal-main">
+      <Outlet />
+    </main>
+  </div>
+}

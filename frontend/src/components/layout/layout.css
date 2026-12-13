@@ -1,0 +1,161 @@
+.journal {
+  --rail: clamp(214px, 18vw, 264px);
+  --inset: clamp(24px, 4vw, 72px);
+  --gutter: clamp(18px, 1.55vw, 26px);
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  min-height: 100svh;
+}
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow-y: auto;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  padding: 0 18px;
+  border-right: 1px solid var(--line);
+}
+.side-panel header, .mobile-header, .account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.side-panel header { margin: 32px 8px 44px; }
+.side-panel header a, .mobile-header a { display: flex; }
+.side-panel nav { display: grid; gap: 7px; margin-bottom: 24px; }
+.side-panel :is(nav a,footer > button) {
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border-radius: 12px;
+  gap: 14px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--secondary);
+  transition: background .15s, color .15s;
+}
+.side-panel nav a:hover, .side-panel footer > button:hover { background: var(--wash); color: var(--ink); }
+.side-panel nav a.current { background: var(--tint); color: var(--green); font-weight: 650; }
+.side-panel footer { padding: 20px 0; margin-top: auto; border-top: 1px solid var(--line); }
+.side-panel footer > button { width: 100%; margin-top: 8px; }
+.account-row { justify-content: start; padding-inline: 10px; font-weight: 600; gap: 11px; }
+.account-row .theme-switch, .mobile-header .journal-chat-launch { margin-left: auto; }
+.account-row i {
+  display: grid; place-items: center; flex: none;
+  height: 36px; width: 36px; background: #ffe989; color: #594214;
+  border-radius: 50%; font-style: normal; font-weight: 700;
+}
+.journal-main { min-width: 0; padding: 38px var(--inset) 108px; }
+.journal-main > div { max-width: 1140px; margin-inline: auto; }
+.mobile-header { display: contents; }
+.mobile-header > :not(.journal-chat-launch, .journal-chat) { display: none; }
+.nav-drawer { background: var(--paper); color: var(--ink); margin: 0; max-height: 100dvh; }
+.nav-drawer::backdrop { background: rgb(5 34 23 / .4); }
+.nav-drawer .side-panel { width: min(316px, 89vw); }
+body:has(.nav-drawer[open]) { overflow: hidden; }
+.journal-main > div:not(.overview) h1 {
+  font-size: clamp(24px, 2vw, 32px);
+  line-height: 1.4;
+  margin-bottom: 6px;
+  font-weight: 730;
+}
+.journal-main :where(.border,.border-b,.border-t,.border-2) { border-color: var(--line); }
+.journal-main :where(.border.rounded-xl) { border-radius: 18px; }
+.journal-main :is(input, textarea, select) { border-radius: 11px; }
+.journal-main :is(input, textarea, select):focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgb(20 104 74 / .13); }
+.journal-main :is(table) { white-space: nowrap; }
+.journal-main :is(input, textarea, select, button, td, th) { font-variant-numeric: tabular-nums; }
+.journal-main .timeline { max-width: 740px; }
+.journal-main .entry { max-width: 1024px; }
+.journal-main .entry form {
+  background: var(--paper);
+  padding: var(--gutter);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+}
+.journal-main .meal-plan { display: grid; grid-template-columns: minmax(350px,1fr) 1.1fr; align-items: start; gap: var(--gutter); }
+.journal-main .meal-plan label { font-size: 14px; font-weight: 500; }
+.meal-plan input {
+  width: 100%; padding: 12px; background: var(--wash);
+  border: 1px solid var(--field-line);
+  margin-top: 6px; font-size: 16px; font-weight: 400;
+}
+.plan-item, .meal-plan form, .meal-plan .blank {
+  padding: var(--gutter); background: var(--paper);
+  border-radius: 18px; border: 1px solid var(--line);
+}
+.plan-item h3 { font-size: 19px; font-weight: 650; margin: 6px 0; }
+.plan-item :is(time, p) { color: var(--secondary); }
+.plan-item footer { display: flex; gap: 20px; border-top: 1px solid var(--line); margin-top: 18px; padding-top: 15px; }
+.plan-item button { display: flex; align-items: center; gap: 6px; color: var(--green); font-size: 14px; font-weight: 600; }
+.plan-item footer button:last-child { color: #c33732; }
+.dark .plan-item footer button:last-child { color: #ffa699; }
+.plan-impact { background: var(--tint); padding: 14px; border-radius: 10px; margin-top: 16px; font-size: 14px; line-height: 1.8; }
+@media (max-width: 1000px) {
+  .journal { display: block; }
+  .journal > .side-panel { display: none; }
+  .mobile-header > :not(.journal-chat-launch, .journal-chat) { display: inline-flex; align-items: center; justify-content: center; }
+  .mobile-header { display: flex; gap: 10px; background: var(--paper); border-bottom: 1px solid var(--line); padding: 13px var(--inset); }
+  .journal-main { padding-top: 24px; }
+}
+@media (max-width: 800px) {
+  .journal-main .meal-plan { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .journal { --inset: 16px; --gutter: 16px; }
+  .journal-main { padding-top: 19px; }
+  .mobile-header .journal-brand { font-size: 18px; }
+  .mobile-header > button { width: 38px; height: 38px; }
+  .journal-main :where(.p-6) { padding: var(--gutter); }
+  .journal-main :where(.mb-8) { margin-bottom: 19px; }
+  .journal-main :where(.gap-8) { gap: var(--gutter); }
+  .journal-main :where(.text-2xl) { font-size: 19px; }
+  .journal-main :where(.text-xl) { font-size: 17px; }
+  .journal-main :where(input, textarea, select) { font-size: 16px; }
+  .journal-main :where(td,th) { padding-inline: 11px; font-size: 14px; }
+  .journal-main .stat-pill { padding: 16px 10px; }
+  .stat-pill svg { width: 21px; height: 21px; margin-right: 7px; }
+}
+
+.journal-chat-launch {
+  display: inline-grid;
+  place-items: center;
+  z-index: 2;
+  border-radius: 50%;
+  position: fixed;
+  bottom: 22px;
+  right: 18px;
+  width: 50px;
+  height: 50px;
+  color: #fff;
+  background: #14684a;
+  box-shadow: 0 6px 18px #0c3d2624;
+}
+.journal-chat-launch:hover { background: #10513c; }
+.journal-chat {
+  color: var(--ink);
+  background: var(--paper);
+  margin: auto 20px 20px auto;
+  width: min(442px, 94vw);
+  height: min(610px, 88dvh);
+  max-width: 94vw;
+  border-radius: 20px;
+  overflow: hidden;
+  text-align: left;
+}
+.journal-chat::backdrop { background: rgb(5 34 23 / .26); }
+body:has(.journal-chat[open]) { overflow: hidden; }
+.journal-chat textarea { min-width: 0; }
+.journal-chat p { overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .mobile-header .journal-chat-launch { position: static; width: 42px; height: 42px; box-shadow: none; }
+  .journal-chat { margin: auto; }
+}
+@media (max-width: 640px) {
+  .mobile-header > button, .mobile-header .journal-chat-launch { width: 36px; height: 36px; }
+  .mobile-header { gap: 7px; }
+}
+

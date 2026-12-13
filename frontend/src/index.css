@@ -2,6 +2,78 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  --ink: #163a30;
+  --green: #136b4b;
+  --secondary: #5d6e67;
+  --placeholder: #82938b;
+  --paper: #fff;
+  --wash: #f7f8f3;
+  --tint: #e5f4e8;
+  --line: #e1e8df;
+  --field-line: #d7dfd9;
+}
+:root.dark {
+  color-scheme: dark;
+  --ink: #eef8ef;
+  --green: #8ce7b4;
+  --secondary: #b2c6bb;
+  --placeholder: #a4b3aa;
+  --paper: #192b24;
+  --wash: #10201b;
+  --tint: #244838;
+  --line: #30483c;
+  --field-line: #455e52;
+}
 body {
-  @apply bg-gray-50 dark:bg-gray-900 dark:text-gray-100;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--wash);
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+}
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:disabled { cursor: not-allowed; opacity: .6; }
+:is(button, a):focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+:is(input, textarea, select) { min-width: 0; color: var(--ink); background: var(--paper); }
+::selection { color: #12392b; background: #fff4a6; }
+.journal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .42em;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+.journal-brand img { width: 1.95em; height: 1.95em; }
+.theme-switch, .round-button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.journal-button {
+  padding: 12px 22px;
+  border-radius: 13px;
+  background: #14684a;
+  color: white;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  transition: background .2s, transform .2s;
+}
+.journal-button:hover { background: #10513c; }
+.journal-button:active { transform: scale(.985); }
+.dark .journal-button { background: #127453; }
+.theme-switch:hover, .round-button:hover { background: var(--tint); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }

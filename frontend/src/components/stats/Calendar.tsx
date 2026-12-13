@@ -1,246 +1,103 @@
-import React, { useState, useEffect } from 'react'
-import { mealService } from '../../services/meal'
-import type { Meal } from '../../services/meal'
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { addMonths, endOfMonth, format, startOfMonth } from 'date-fns'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { mealService, type Meal } from '../../services/meal'
+import './calendar.css'
 
-const Calendar: React.FC = () => {
-  const [currentDate, setCurrentDate] = useState(new Date())
+const weekdays = ['日', '一', '二', '三', '四', '五', '六']
+
+export default function Calendar() {
+  const [selected, setSelected] = useState(() => new Date())
   const [meals, setMeals] = useState<Meal[]>([])
-  const [loading, setLoading] = useState(false)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const first = startOfMonth(selected)
+  const last = endOfMonth(selected)
+  const startDate = format(first, 'yyyy-MM-dd')
+  const endDate = format(last, 'yyyy-MM-dd')
+  const today = format(new Date(), 'yyyy-MM-dd')
+  const selectedDate = format(selected, 'yyyy-MM-dd')
 
-  // 获取当前月份的所有餐食记录
   useEffect(() => {
-    const fetchMealsForMonth = async () => {
-      setLoading(true)
-      try {
-        // 使用本地日期格式，避免时区问题
-        const formatDateToYYYYMMDD = (date: Date) => {
-          const year = date.getFullYear()
-          const month = String(date.getMonth() + 1).padStart(2, '0')
-          const day = String(date.getDate()).padStart(2, '0')
-          return `${year}-${month}-${day}`
-        }
-
-        const startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1)
-        const endDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0)
-
-        const startDateStr = formatDateToYYYYMMDD(startDate)
-        const endDateStr = formatDateToYYYYMMDD(endDate)
-
-        console.log('Calendar fetching data for:', startDateStr, 'to', endDateStr)
-
-        const result = await mealService.getMealsByDateRange(startDateStr, endDateStr)
-        console.log('Calendar data:', result)
-        setMeals(result.records)
-      } catch (error) {
-        console.error('Failed to fetch meals:', error)
-      } finally {
-        setLoading(false)
+    let active = true
+    mealService.getMealsByDateRange(startDate, endDate).then(data => {
+      if (active) {
+        setMeals(data.records || [])
+        setStatus('ready')
       }
-    }
-
-    fetchMealsForMonth()
-  }, [currentDate])
-
-  const getDaysInMonth = (year: number, month: number) => {
-    return new Date(year, month + 1, 0).getDate()
-  }
-
-  const getFirstDayOfMonth = (year: number, month: number) => {
-    return new Date(year, month, 1).getDay()
-  }
-
-  const prevMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))
-  }
-
-  const nextMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))
-  }
-
-  const year = currentDate.getFullYear()
-  const month = currentDate.getMonth()
-  const daysInMonth = getDaysInMonth(year, month)
-  const firstDayOfMonth = getFirstDayOfMonth(year, month)
-
-  const monthNames = [
-    '一月', '二月', '三月', '四月', '五月', '六月',
-    '七月', '八月', '九月', '十月', '十一月', '十二月'
-  ]
-
-  const dayNames = ['日', '一', '二', '三', '四', '五', '六']
-
-  // 获取某一天的餐食记录
-  const getMealsForDay = (day: number) => {
-    const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`
-    return meals.filter(meal => {
-      // meal.meal_date 可能是 "2026-05-06T00:00:00Z" 或 "2026-05-06" 格式
-      let mealDateStr: string
-      if (typeof meal.meal_date === 'string') {
-        if (meal.meal_date.includes('T')) {
-          mealDateStr = meal.meal_date.split('T')[0]
-        } else {
-          mealDateStr = meal.meal_date
-        }
-      } else {
-        // 如果是其他类型，转换为字符串
-        mealDateStr = String(meal.meal_date).split('T')[0]
-      }
-      return mealDateStr === dateStr
+    }).catch(() => {
+      if (active) setStatus('error')
     })
+    return () => { active = false }
+  }, [startDate, endDate])
+
+  function pick(date: Date) {
+    if (date.getMonth() !== selected.getMonth() || date.getFullYear() !== selected.getFullYear()) {
+      setMeals([])
+      setStatus('loading')
+    }
+    setSelected(date)
   }
 
-  // 生成日历网格
-  const calendarDays = []
-  for (let i = 0; i < firstDayOfMonth; i++) {
-    calendarDays.push(null)
+  const byDay = new Map<string, Meal[]>()
+  const counts = new Map<string, number>()
+  for (const meal of meals) {
+    const key = meal.meal_date.slice(0, 10)
+    if (!byDay.has(key)) byDay.set(key, [])
+    byDay.get(key)?.push(meal)
+    counts.set(meal.food_name, (counts.get(meal.food_name) || 0) + 1)
   }
-  for (let day = 1; day <= daysInMonth; day++) {
-    calendarDays.push(day)
-  }
+  const common = Array.from(counts).sort((a, b) => b[1] - a[1])[0]?.[0]
+  const dayMeals = byDay.get(selectedDate) || []
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-      </div>
-    )
-  }
-
-  return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">日历视图</h1>
-        <p className="text-gray-600 dark:text-gray-400">按日期查看你的用餐记录</p>
-      </div>
-
-      {/* 日历控件 */}
-      <div className="bg-white dark:bg-gray-800 border rounded-xl p-6 mb-8">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center">
-            <CalendarIcon className="h-6 w-6 mr-2 text-blue-500" />
-            <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">
-              {year}年 {monthNames[month]}
-            </h2>
-          </div>
-          <div className="flex space-x-2">
-            <button
-              onClick={prevMonth}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:bg-gray-700 transition"
-            >
-              <ChevronLeft className="h-5 w-5" />
+  return <div>
+    <div className="mb-8">
+      <h1>用餐日历</h1>
+      <p className="text-gray-600 dark:text-gray-400">选择日期查看当天的全部餐食。</p>
+    </div>
+    <div className="calendar-panel">
+      <header>
+        <h2>{format(selected, 'yyyy 年 M 月')}</h2>
+        <button aria-label="上个月" onClick={() => pick(addMonths(selected, -1))}><ChevronLeft size={20} /></button>
+        <button onClick={() => pick(new Date())}>今天</button>
+        <button aria-label="下个月" onClick={() => pick(addMonths(selected, 1))}><ChevronRight size={20} /></button>
+      </header>
+      {status === 'loading' && <p role="status">正在读取记录…</p>}
+      {status === 'error' && <p role="alert">暂时无法读取记录，请稍后重试。</p>}
+      {status === 'ready' && <>
+        <div className="calendar-grid">
+          {weekdays.map(label => <span key={label}>{label}</span>)}
+          {Array.from({ length: last.getDate() }, (_, index) => {
+            const date = new Date(first.getFullYear(), first.getMonth(), index + 1)
+            const stamp = format(date, 'yyyy-MM-dd')
+            const records = byDay.get(stamp) || []
+            return <button key={stamp} onClick={() => pick(date)}
+              aria-label={`${stamp}，${records.length} 条记录`}
+              aria-current={stamp === today ? 'date' : undefined}
+              aria-pressed={selectedDate === stamp}
+              style={index === 0 ? { gridColumnStart: first.getDay() + 1 } : undefined}>
+              <span>{index + 1}</span>
+              {records.length > 0 && <small>{records.length} 餐</small>}
+              {records.slice(0, 3).map(meal =>
+                <span className="dish" key={meal.ID} data-kind={meal.meal_type} title={meal.food_name}>{meal.food_name}</span>
+              )}
             </button>
-            <button
-              onClick={() => setCurrentDate(new Date())}
-              className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition"
-            >
-              今天
-            </button>
-            <button
-              onClick={nextMonth}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:bg-gray-700 transition"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* 日历网格 */}
-        <div className="grid grid-cols-7 gap-2">
-          {/* 星期标题 */}
-          {dayNames.map(day => (
-            <div key={day} className="text-center font-medium text-gray-500 dark:text-gray-400 py-2">
-              {day}
-            </div>
-          ))}
-
-          {/* 日期格子 */}
-          {calendarDays.map((day, index) => {
-            if (day === null) {
-              return <div key={`empty-${index}`} className="h-32"></div>
-            }
-
-            const dayMeals = getMealsForDay(day)
-            const isToday = new Date().getDate() === day &&
-              new Date().getMonth() === month &&
-              new Date().getFullYear() === year
-
-            return (
-              <div
-                key={day}
-                className={`min-h-32 border rounded-lg p-2 ${
-                  isToday ? 'bg-blue-50 border-blue-200' : 'border-gray-200'
-                }`}
-              >
-                <div className="flex justify-between items-start mb-1">
-                  <span className={`font-medium ${isToday ? 'text-blue-600' : 'text-gray-700 dark:text-gray-200'}`}>
-                    {day}
-                  </span>
-                  {dayMeals.length > 0 && (
-                    <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded-full">
-                      {dayMeals.length} 餐
-                    </span>
-                  )}
-                </div>
-
-                <div className="space-y-1 max-h-24 overflow-y-auto">
-                  {dayMeals.slice(0, 3).map(meal => (
-                    <div
-                      key={meal.ID}
-                      className={`text-xs p-1 rounded truncate ${
-                        meal.meal_type === '早餐' ? 'bg-yellow-100 text-yellow-800' :
-                        meal.meal_type === '午餐' ? 'bg-blue-100 text-blue-800' :
-                        'bg-purple-100 text-purple-800'
-                      }`}
-                      title={`${meal.food_name} (${meal.meal_type})`}
-                    >
-                      {meal.food_name}
-                    </div>
-                  ))}
-                  {dayMeals.length > 3 && (
-                    <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                      +{dayMeals.length - 3} 更多
-                    </div>
-                  )}
-                </div>
-              </div>
-            )
           })}
         </div>
-      </div>
-
-      {/* 当月统计 */}
-      <div className="bg-white dark:bg-gray-800 border rounded-xl p-6">
-        <h3 className="text-lg font-medium text-gray-800 dark:text-gray-100 mb-4">本月统计</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
-            <p className="text-sm text-gray-600 dark:text-gray-400">总记录数</p>
-            <p className="text-2xl font-bold text-gray-800 dark:text-gray-100">{meals.length}</p>
-          </div>
-          <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
-            <p className="text-sm text-gray-600 dark:text-gray-400">早餐次数</p>
-            <p className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-              {meals.filter(m => m.meal_type === '早餐').length}
-            </p>
-          </div>
-          <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
-            <p className="text-sm text-gray-600 dark:text-gray-400">最常吃</p>
-            <p className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-              {(() => {
-                const foodCounts: Record<string, number> = {}
-                meals.forEach(meal => {
-                  foodCounts[meal.food_name] = (foodCounts[meal.food_name] || 0) + 1
-                })
-                const topFood = Object.entries(foodCounts)
-                  .sort((a, b) => b[1] - a[1])[0]
-                return topFood ? topFood[0] : '暂无'
-              })()}
-            </p>
-          </div>
-        </div>
-      </div>
+        <section aria-live="polite">
+          <h3>{format(selected, 'M 月 d 日')}</h3>
+          {!dayMeals.length && <p>这一天还没有记录。</p>}
+          {dayMeals.map(meal => <Link to={`/meals/edit/${meal.ID}`} key={meal.ID}>
+            <span>{meal.meal_type}</span><strong>{meal.food_name}</strong>
+            {meal.calories > 0 && <span>{meal.calories} kcal</span>}
+          </Link>)}
+        </section>
+        <footer>
+          <span>本月共 <b>{meals.length}</b> 条记录</span>
+          <span>早餐 <b>{meals.filter(m => m.meal_type === '早餐').length}</b> 次</span>
+          <span>最常吃 <b>{common || '暂无'}</b></span>
+        </footer>
+      </>}
     </div>
-  )
+  </div>
 }
-
-export default Calendar

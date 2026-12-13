@@ -1,5 +1,6 @@
+import { isAxiosError } from 'axios'
 import React, { useState, useEffect, useRef } from 'react'
-import { useAuth } from '../../contexts/AuthContext'
+import { useAuth } from '../../contexts/session'
 import { postService, type Post } from '../../services/post'
 import { X, Trash2, Send, Camera } from 'lucide-react'
 
@@ -28,27 +29,18 @@ const Timeline: React.FC = () => {
   const [submitting, setSubmitting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const fetchTimeline = async () => {
-    try {
-      setLoading(true)
-      const data = await postService.getTimeline()
-      setPosts(data)
-    } catch (err: any) {
-      setError(err.response?.data?.error || '获取动态列表失败')
-    } finally {
-      setLoading(false)
-    }
+  function fetchTimeline() {
+    return postService.getTimeline()
+      .then(data => setPosts(data || []))
+      .catch(err => setError((isAxiosError(err) && err.response?.data?.error) || '获取动态列表失败'))
+      .finally(() => setLoading(false))
   }
 
-  useEffect(() => {
-    fetchTimeline()
-  }, [])
+  useEffect(() => { void fetchTimeline() }, [])
 
-  useEffect(() => {
-    return () => {
-      previewUrls.forEach((url) => URL.revokeObjectURL(url))
-    }
-  }, [previewUrls])
+  const latestPreviews = useRef<string[]>([])
+  useEffect(() => { latestPreviews.current = previewUrls }, [previewUrls])
+  useEffect(() => () => latestPreviews.current.forEach(url => URL.revokeObjectURL(url)), [])
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
@@ -89,14 +81,16 @@ const Timeline: React.FC = () => {
 
     try {
       setSubmitting(true)
+      setError('')
       await postService.createPost(trimmed, images || undefined)
       setContent('')
+      previewUrls.forEach(url => URL.revokeObjectURL(url))
       setImages(null)
       setPreviewUrls([])
       if (fileInputRef.current) fileInputRef.current.value = ''
       await fetchTimeline()
-    } catch (err: any) {
-      setError(err.response?.data?.error || '发布失败')
+    } catch (err) {
+      setError((isAxiosError(err) && err.response?.data?.error) || '发布失败')
     } finally {
       setSubmitting(false)
     }
@@ -107,8 +101,8 @@ const Timeline: React.FC = () => {
     try {
       await postService.deletePost(postId)
       setPosts((prev) => prev.filter((p) => p.ID !== postId))
-    } catch (err: any) {
-      setError(err.response?.data?.error || '删除失败')
+    } catch (err) {
+      setError((isAxiosError(err) && err.response?.data?.error) || '删除失败')
     }
   }
 
@@ -142,16 +136,16 @@ const Timeline: React.FC = () => {
   }
 
   return (
-    <div>
+    <div className="timeline">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">动态</h1>
-        <p className="text-gray-600 dark:text-gray-400 dark:text-gray-400">分享你的美食时刻和心情</p>
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">美食动态</h1>
+        <p className="text-gray-600 dark:text-gray-400">上传美食照片，分享此刻的心情。</p>
       </div>
 
       {/* 发布区 */}
-      <div className="bg-gray-50 dark:bg-gray-900 rounded-xl p-4 mb-8 border">
+      <div className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-8 border">
         <div className="flex items-start space-x-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-full bg-brand-500 flex items-center justify-center flex-shrink-0">
             <span className="text-white font-medium text-sm">
               {(user?.username || '?')[0].toUpperCase()}
             </span>
@@ -160,9 +154,9 @@ const Timeline: React.FC = () => {
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="分享你的美食时刻..."
+              placeholder="今天有什么好吃的？" aria-label="动态内容"
               rows={3}
-              className="w-full resize-none rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full resize-none rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
               disabled={submitting}
             />
 
@@ -177,7 +171,7 @@ const Timeline: React.FC = () => {
                       className="w-20 h-20 object-cover rounded-lg"
                     />
                     <button
-                      onClick={() => removeImage(idx)}
+                      aria-label="移除图片" onClick={() => removeImage(idx)}
                       className="absolute -top-1.5 -right-1.5 p-0.5 bg-red-500 text-white rounded-full hover:bg-red-600"
                     >
                       <X size={14} />
@@ -190,7 +184,7 @@ const Timeline: React.FC = () => {
             <div className="flex items-center justify-between mt-3">
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center space-x-1.5 px-3 py-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition"
+                className="flex items-center space-x-1.5 px-3 py-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-brand-500 hover:bg-brand-50 rounded-lg transition"
                 disabled={submitting}
               >
                 <Camera size={18} />
@@ -208,7 +202,7 @@ const Timeline: React.FC = () => {
               <button
                 onClick={handleSubmit}
                 disabled={!content.trim() || submitting}
-                className="px-5 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white text-sm font-medium rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:from-blue-600 hover:to-purple-600 transition flex items-center space-x-2"
+                className="px-5 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-brand-700 transition flex items-center space-x-2"
               >
                 {submitting ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -226,7 +220,7 @@ const Timeline: React.FC = () => {
       {error && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600">
+          <button aria-label="关闭提示" onClick={() => setError('')} className="text-red-400 hover:text-red-600">
             <X size={18} />
           </button>
         </div>
@@ -235,7 +229,7 @@ const Timeline: React.FC = () => {
       {/* 加载态 */}
       {loading && (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500" />
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500" />
         </div>
       )}
 
@@ -254,7 +248,7 @@ const Timeline: React.FC = () => {
           {posts.map((post) => (
             <div key={post.ID} className="bg-white dark:bg-gray-800 rounded-xl border p-5">
               <div className="flex items-start space-x-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 rounded-full bg-brand-500 flex items-center justify-center flex-shrink-0">
                   <span className="text-white font-medium text-sm">
                     {(post.user?.username || '?')[0].toUpperCase()}
                   </span>

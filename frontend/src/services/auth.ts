@@ -82,7 +82,7 @@ export const authService = {
   logout: async (): Promise<void> => {
     try {
       await api.post('/api/v1/logout')
-    } catch (error) {
+    } catch {
       // 即使登出 API 失败也清除本地 token
     } finally {
       localStorage.removeItem('token')

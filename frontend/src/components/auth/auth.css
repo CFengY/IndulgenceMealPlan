@@ -1,0 +1,133 @@
+.access-page {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 51fr 49fr;
+  padding: clamp(16px, 1.6vw, 28px);
+  background: var(--paper);
+}
+.access-page .theme-switch { position: absolute; top: 34px; right: 38px; }
+.access-art {
+  color: #173f32;
+  position: relative;
+  overflow: hidden;
+  border-radius: 30px;
+  min-height: 620px;
+  background: #fff09b url('../../assets/ramen.webp') center 10% / cover;
+  padding: clamp(30px, 3.3vw, 68px) clamp(32px, 4.25vw, 78px);
+}
+.access-art .journal-brand { font-size: clamp(20px, 1.6vw, 28px); }
+.access-art p {
+  margin-top: clamp(22px, 3vh, 60px);
+  font-weight: 850;
+  font-size: clamp(37px, min(3.8vw,5.9vh), 80px);
+  letter-spacing: -.045em;
+  -webkit-text-stroke: .018em;
+  line-height: 1.31;
+}
+.dark .access-art { filter: brightness(.83); }
+.access-body { display: grid; padding: 60px 11%; align-items: center; }
+.access-inner { width: min(100%, 408px); margin: auto; }
+.access-inner h1 {
+  width: fit-content;
+  position: relative;
+  font-size: clamp(32px, 2.85vw, 46px);
+  letter-spacing: -.035em;
+  font-weight: 780;
+  line-height: 1.3;
+}
+.access-inner h1 svg { position: absolute; left: calc(100% + 3px); top: -10px; }
+.access-inner > p { color: var(--secondary); margin-top: 12px; }
+.access-inner form {
+  display: grid;
+  gap: 22px;
+  margin-block: 42px 25px;
+}
+.access-inner label { display: block; margin-bottom: 9px; font-size: 15px; font-weight: 600; }
+.access-inner label span { font-weight: 400; color: var(--secondary); }
+.auth-input {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--field-line);
+  border-radius: 13px;
+  padding-inline: 17px 4px;
+  color: var(--secondary);
+  background: var(--paper);
+  transition: box-shadow .2s, border-color .2s;
+}
+.auth-input:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px rgb(42 133 93 / .12);
+  color: var(--green);
+}
+.auth-input input {
+  height: 52px;
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  padding-inline: 13px;
+  outline: none;
+  font-size: 16px;
+  color: var(--ink);
+}
+.auth-input input::placeholder { font-size: 15px; color: var(--placeholder); }
+.auth-input button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; }
+.auth-input button:hover { color: var(--green); }
+.auth-error { color: #c33e32; font-size: 14px; }
+.dark .auth-error { color: #ffab9a; }
+.access-inner .journal-button { margin-top: 9px; min-height: 54px; font-size: 17px; }
+.access-switch { font-size: 15px; color: var(--secondary); text-align: center; }
+.access-switch a { margin-left: 4px; color: var(--green); font-weight: 650; }
+.access-switch a:hover { text-decoration: underline; }
+.is-register form { gap: 16px; margin-block: 26px 18px; }
+.is-register .auth-input input { height: 47px; }
+@media (min-width: 761px) and (min-aspect-ratio: 17/10) {
+  .access-art { padding-block: 4vh; }
+  .access-art p { margin-top: 3vh; font-size: clamp(34px,5.6vh,68px); }
+}
+@media (min-width: 761px) and (max-aspect-ratio: 1/1) {
+  .access-page { grid-template-columns: 43% 57%; }
+  .access-art { background-size: auto 75%; background-position: 86% bottom; background-repeat: no-repeat; }
+  .access-art::before { content: ''; position: absolute; inset: 24% 0 62%; background: linear-gradient(#fff09b 10%, transparent); }
+  .access-art p { position: relative; font-size: 4.2vw; }
+}
+@media (max-width: 760px) {
+  .access-page { display: flex; flex-direction: column; padding: 0; }
+  .access-art {
+    min-height: auto;
+    height: clamp(238px, 34svh, 345px);
+    border-radius: 0;
+    background-position: center calc(72px - 39vw);
+    padding: 23px 7%;
+  }
+  .access-art::before { content: ''; position: absolute; inset: 0; background: linear-gradient(#fff09b 0%, transparent 48%); }
+  .access-art p { display: none; }
+  .access-art .journal-brand { position: relative; font-size: 20px; }
+  .access-page .theme-switch { top: 22px; right: 7%; color: #173f32; background: #ffffffe6; border: none; }
+  .access-body {
+    position: relative;
+    margin-top: -24px;
+    background: var(--paper);
+    align-items: start;
+    border-radius: 26px 26px 0 0;
+    padding: 34px 7% max(32px, env(safe-area-inset-bottom));
+  }
+  .access-inner { margin-block: 0; }
+  .access-inner h1 { font-size: 30px; }
+  .access-inner h1 svg { width: 26px; }
+  .access-inner > p { font-size: 15px; margin-top: 7px; }
+  .access-inner form { gap: 18px; margin-block: 28px 22px; }
+  .access-inner .journal-button { margin-top: 4px; min-height: 50px; }
+  .auth-input input { height: 48px; }
+  .is-register .access-art { height: clamp(150px, 23svh, 220px); background-position: center calc(65px - 39vw); }
+  .is-register .access-body { padding-top: 25px; }
+  .is-register form { margin-block: 17px; gap: 13px; }
+  .is-register label { margin-bottom: 5px; }
+  .is-register .auth-input input { height: 44px; }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  .access-art { height: max(205px, 28svh); }
+  .access-body { padding-top: 22px; }
+  .access-inner form { gap: 14px; margin-block: 19px; }
+}
+

@@ -26,7 +26,8 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // 登录表单自己显示凭据错误，避免 401 导致输入内容被刷新清空。
+    if (error.response?.status === 401 && !error.config?.url?.startsWith('/api/v1/auth/')) {
       // token 过期或无效
       localStorage.removeItem('token')
       window.location.href = withBase('/login')
