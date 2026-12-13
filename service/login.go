@@ -5,6 +5,7 @@ import (
 	"IndulgenceMealPlan/middleware"
 	"IndulgenceMealPlan/model"
 	"IndulgenceMealPlan/repository"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"time"
@@ -33,56 +34,96 @@ func NewLoginService(repo repository.ILoginRepository) ILoginService {
 }
 
 func (s *LoginService) Register(username, password string) (map[string]interface{}, error) {
+	if username == "" || password == "" {
+		return nil, errInvalidCredentials
+	}
 	_, err := s.repo.GetUserByUsername(username)
 	if err == nil {
-		return nil, fmt.Errorf("用户已存在")
-	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, fmt.Errorf("其他数据库错误: %w", err)
+		return nil, errors.New("用户已存在")
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrAuthUnavailable
 	}
 
-	user := &model.User{
-		Username: username,
-		Password: password, // In production, hash the password before storing
-	}
-
-	s.repo.CreateUser(user)
-
-	token, err := middleware.GenerateToken(uint(user.ID), "签发服务", global.Config.Jwt.Secret)
+	encoded, err := HashPassword(password)
 	if err != nil {
-		return nil, fmt.Errorf("用户创建失败: %w", err)
+		return nil, err
 	}
-
-	response := map[string]interface{}{
-		"userid":   user.ID,
-		"username": username,
-		"token":    token,
+	user := &model.User{
+		Username:        username,
+		Password:        encoded,
+		PasswordVersion: model.PasswordArgon2idV1,
 	}
-
-	return response, nil
+	if err := s.repo.CreateUser(user); err != nil || user.ID == 0 {
+		return nil, ErrAuthUnavailable
+	}
+	return loginResponse(user)
 }
 
 func (s *LoginService) Login(username, password string) (map[string]interface{}, error) {
+	if username == "" || password == "" {
+		return nil, errInvalidCredentials
+	}
 	user, err := s.repo.GetUserByUsername(username)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		// Keep the expensive step comparable for missing users and invalid passwords.
+		if _, err := HashPassword(password); err != nil {
+			return nil, err
+		}
+		return nil, errInvalidCredentials
+	}
+	if err != nil || user == nil || user.ID == 0 {
+		return nil, ErrAuthUnavailable
+	}
+
+	switch user.PasswordVersion {
+	case model.PasswordArgon2idV1:
+		err = verifyPassword(user.Password, password)
+	case model.PasswordLegacy:
+		err = s.upgradePassword(user, password)
+	default:
+		return nil, errInvalidCredentials
+	}
 	if err != nil {
-		return nil, fmt.Errorf("无效的用户名或密码")
+		return nil, err
 	}
-	if user.Password != password { // In production, compare hashed passwords
-		return nil, fmt.Errorf("无效的用户名或密码")
-	}
+	return loginResponse(user)
+}
 
-	token, err := middleware.GenerateToken(uint(user.ID), "签发服务", global.Config.Jwt.Secret)
-
+func (s *LoginService) upgradePassword(user *model.User, password string) error {
+	// Do the same work for incorrect legacy passwords, but never persist them.
+	encoded, err := HashPassword(password)
 	if err != nil {
-		return nil, fmt.Errorf("token生成失败")
+		return err
 	}
+	if subtle.ConstantTimeCompare([]byte(user.Password), []byte(password)) != 1 {
+		return errInvalidCredentials
+	}
+	updated, err := s.repo.UpgradeLegacyPassword(user.ID, encoded)
+	if err != nil {
+		return ErrAuthUnavailable
+	}
+	if updated {
+		return nil
+	}
+	// Another request may have completed the migration first. Verify the winning hash.
+	current, err := s.repo.GetUserByUsername(user.Username)
+	if err != nil || current == nil || current.ID != user.ID || current.PasswordVersion != model.PasswordArgon2idV1 {
+		return ErrAuthUnavailable
+	}
+	return verifyPassword(current.Password, password)
+}
 
-	response := map[string]interface{}{
+func loginResponse(user *model.User) (map[string]interface{}, error) {
+	token, err := middleware.GenerateToken(user.ID, "签发服务", global.Config.Jwt.Secret)
+	if err != nil {
+		return nil, ErrAuthUnavailable
+	}
+	return map[string]interface{}{
 		"userid":   user.ID,
-		"username": username,
+		"username": user.Username,
 		"token":    token,
-	}
-
-	return response, nil
+	}, nil
 }
 
 func (s *LoginService) Logout(c *gin.Context) error {

@@ -32,3 +32,8 @@ func (m *MockLoginRepository) DeleteUser(id uint) error {
 	args := m.Called(id)
 	return args.Error(0)
 }
+
+func (m *MockLoginRepository) UpgradeLegacyPassword(id uint, encoded string) (bool, error) {
+	args := m.Called(id, encoded)
+	return args.Bool(0), args.Error(1)
+}

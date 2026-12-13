@@ -2,6 +2,7 @@ package handler
 
 import (
 	"IndulgenceMealPlan/service"
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -25,6 +26,10 @@ func (h *LoginHandler) Register(c *gin.Context) {
 	}
 
 	response, err := h.service.Register(username, password)
+	if errors.Is(err, service.ErrAuthUnavailable) {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": service.ErrAuthUnavailable.Error()})
+		return
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -43,6 +48,10 @@ func (h *LoginHandler) Login(c *gin.Context) {
 	}
 
 	response, err := h.service.Login(username, password)
+	if errors.Is(err, service.ErrAuthUnavailable) {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": service.ErrAuthUnavailable.Error()})
+		return
+	}
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return

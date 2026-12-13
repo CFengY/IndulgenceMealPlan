@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -179,4 +180,24 @@ func TestMockLoginService_ImplementsInterface(t *testing.T) {
 	// 编译时已检查，此处仅确保 mock 可用
 	svc := new(MockLoginService)
 	assert.Implements(t, (*service.ILoginService)(nil), svc)
+}
+
+func TestLoginHandler_StorageUnavailable(t *testing.T) {
+	for _, action := range []string{"Login", "Register"} {
+		m := new(MockLoginService)
+		m.On(action, "testuser", "fixture").Return(nil, service.ErrAuthUnavailable).Once()
+		c, w := setupTestContext(http.MethodPost, "/api/v1/auth/"+strings.ToLower(action), url.Values{
+			"username": {"testuser"}, "password": {"fixture"},
+		})
+		h := NewLoginHandler(m)
+		if action == "Login" {
+			h.Login(c)
+		} else {
+			h.Register(c)
+		}
+		assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+		assert.NotContains(t, w.Body.String(), "token")
+		assert.NotContains(t, w.Body.String(), "fixture")
+		m.AssertExpectations(t)
+	}
 }

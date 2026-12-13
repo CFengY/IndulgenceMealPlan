@@ -26,6 +26,10 @@
   
 - 浏览器中输入地址 **http://localhost:3000**
 
+## 账号密码升级
+
+已有账号首次成功登录时会升级为 Argon2id 哈希。首次使用新版后端前请查看[密码升级与存量迁移说明](docs/password-migration.md)。
+
 ## 后端部署（Docker）
 
 镜像目标平台为 **linux/amd64**，产物为静态编译的单个二进制，运行在 alpine 上并以非 root 用户启动。
