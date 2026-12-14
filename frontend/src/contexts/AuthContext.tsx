@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { watchDemoReset } from '../utils/demoReset'
 import { authService } from '../services/auth'
 import { AuthContext, type User } from './session'
 
@@ -13,6 +14,16 @@ function userFromSession(): User | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(userFromSession)
+
+  useEffect(() => {
+    if (!user) return
+    const active = localStorage.getItem('token')
+    return watchDemoReset(() => {
+      // 另一标签页可能已经用重置后的新账号登录。
+      if (localStorage.getItem('token') === active) localStorage.removeItem('token')
+      setUser(null)
+    })
+  }, [user])
 
   const login = async (username: string, password: string) => {
     const response = await authService.login({ username, password })

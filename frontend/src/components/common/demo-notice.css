@@ -1,0 +1,33 @@
+.meal-demo {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: #fff6d8;
+  color: #74531c;
+  font-size: 13px;
+  line-height: 1.65;
+  text-wrap: balance;
+}
+.dark .meal-demo { color: #ffe5ac; background: #3b3420; }
+.meal-demo svg { flex: none; margin-top: 2px; }
+.meal-demo strong { margin-right: 8px; font-weight: 700; }
+.meal-demo span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.access-inner > .meal-demo { margin-top: 18px; }
+.access-inner > .meal-demo + form { margin-top: 24px; }
+.is-register .meal-demo + form { margin-top: 17px; }
+.journal-main > .meal-demo { margin-bottom: var(--gutter); }
+@media (min-width: 1010px) {
+  .journal-main > .meal-demo p { display: inline; }
+}
+@media (max-width: 760px) {
+  .access-inner > .meal-demo { margin-top: 11px; }
+  .meal-demo { padding: 10px 12px; gap: 7px; }
+  .access-inner > .meal-demo + form { margin-top: 17px; }
+  .is-register .access-art { height: clamp(135px, 20svh, 210px); }
+}
+@media (max-width: 352px) {
+  .meal-demo { font-size: 12.5px; padding: 9px; }
+  .meal-demo svg { display: none; }
+}

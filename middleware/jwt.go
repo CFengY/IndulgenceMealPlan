@@ -2,12 +2,14 @@ package middleware
 
 import (
 	"IndulgenceMealPlan/global"
+	"IndulgenceMealPlan/model"
 	"errors"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/redis/go-redis/v9"
 )
 
 type JwtPayload struct {
@@ -59,23 +61,41 @@ func VerifyJWTAdmin() gin.HandlerFunc {
 			token = token[7:]
 		}
 
-		if global.Redis.Get(c.Request.Context(), "logout:"+token).Val() == "true" {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "无效的Token"})
-			c.Abort()
+		payLoad, err := ParseToken(token, global.Config.Jwt.Secret)
+		if err != nil || payLoad.UserId == 0 {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "无效的Token"})
 			return
 		}
 
-		// 解析获取用户载荷信息
-		payLoad, err := ParseToken(token, global.Config.Jwt.Secret)
-		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "无效的Token"})
-			c.Abort()
+		ctx := c.Request.Context()
+		if global.Redis == nil || global.DB == nil {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "账号服务暂时不可用，请稍后重试"})
 			return
 		}
+		loggedOut, err := global.Redis.Get(ctx, "logout:"+token).Result()
+		if err != nil && !errors.Is(err, redis.Nil) {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "账号服务暂时不可用，请稍后重试"})
+			return
+		}
+		if loggedOut == "true" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "无效的Token"})
+			return
+		}
+
+		// 清理演示数据后，未过期的令牌也必须失效。GORM 默认排除软删除用户。
+		var active int64
+		if err := global.DB.WithContext(ctx).Model(&model.User{}).Where("id = ?", payLoad.UserId).Count(&active).Error; err != nil {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "账号服务暂时不可用，请稍后重试"})
+			return
+		}
+		if active != 1 {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "账号不存在或已清理，请重新登录"})
+			return
+		}
+
 		// 在上下文设置载荷信息
 		c.Set("currentId", payLoad.UserId)
 		c.Set("claims", payLoad)
-		// 这里是否要通知客户端重新保存新的Token
 		c.Next()
 	}
 }

@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../../contexts/session'
 import ChatBot from '../chat/ChatBot'
 import { Brand, ThemeSwitch } from '../common/Brand'
+import { DemoNotice } from '../common/DemoNotice'
 import './layout.css'
 
 const navigation = [
@@ -82,6 +83,7 @@ export default function Layout() {
       </div>
     </dialog>
     <main className="journal-main">
+      <DemoNotice signedIn />
       <Outlet />
     </main>
   </div>

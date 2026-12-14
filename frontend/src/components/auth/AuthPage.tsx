@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios'
 import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Smile, UserRound } from 'lucide-react'
 import { useAuth } from '../../contexts/session'
 import { Brand, ThemeSwitch } from '../common/Brand'
+import { DemoNotice } from '../common/DemoNotice'
 import './auth.css'
 
 function PasswordField({ confirm = false, creating }: { confirm?: boolean; creating: boolean }) {
@@ -68,7 +69,7 @@ export default function AuthPage({ creating = false }: { creating?: boolean }) {
               <path d="m4 14 3-10m6 16L25 7m-4 21 10-3" fill="none" stroke="#f9b32c" strokeWidth="4.5" strokeLinecap="round" />
             </svg>
           </h1>
-          <p>{creating ? '从第一餐开始，写下你的饮食日记。' : '登录后，继续记录你的每一餐。'}</p>
+          <DemoNotice />
           <form onSubmit={submit}>
             {creating && <div>
               <label htmlFor="name">昵称 <span>（选填）</span></label>

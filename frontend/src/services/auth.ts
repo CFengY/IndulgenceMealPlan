@@ -1,4 +1,5 @@
 import api from './api'
+import { isPastReset } from '../utils/demoReset'
 
 export interface LoginRequest {
   username: string
@@ -94,7 +95,11 @@ export const authService = {
     if (!token) return null
     // 简单解析 JWT payload（仅用于显示）
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]))
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+      if (isPastReset(payload.iat)) {
+        localStorage.removeItem('token')
+        return null
+      }
       return payload
     } catch {
       return null
