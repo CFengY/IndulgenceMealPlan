@@ -181,3 +181,47 @@ func TestMealService_Delete_Success(t *testing.T) {
 	require.NoError(t, err)
 	mockRepo.AssertExpectations(t)
 }
+
+func TestMealService_GetByID_CacheHit(t *testing.T) {
+	mockRepo := new(repository.MockMealRepository)
+	expectedMeal := &model.Meal{FoodName: "缓存测试食物", UserID: 42, MealType: model.MealTypeSnack.String()}
+	expectedMeal.ID = 10
+	// 仅应查询数据库一次，第二次必须命中 Redis 并返回完整数据
+	mockRepo.On("GetByID", uint(10)).Return(expectedMeal, nil).Once()
+
+	svc := NewMealService(mockRepo, "./testdata", 10<<20)
+	global.Redis.Del(context.Background(), "meal:10")
+
+	first, err := svc.GetByID(newTestGinContext(), 10)
+	require.NoError(t, err)
+	assert.Equal(t, uint(42), first.UserID)
+	assert.Equal(t, "零食", first.MealType)
+
+	second, err := svc.GetByID(newTestGinContext(), 10)
+	require.NoError(t, err)
+	assert.Equal(t, uint(10), second.ID)
+	assert.Equal(t, uint(42), second.UserID)
+	assert.Equal(t, "缓存测试食物", second.FoodName)
+	assert.Equal(t, "零食", second.MealType)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestMealService_Delete_CachedMeal(t *testing.T) {
+	mockRepo := new(repository.MockMealRepository)
+	meal := &model.Meal{FoodName: "已缓存的餐食", UserID: 7}
+	meal.ID = 11
+	mockRepo.On("GetByID", uint(11)).Return(meal, nil).Once()
+	mockRepo.On("Delete", uint(11)).Return(nil).Once()
+
+	svc := NewMealService(mockRepo, "./testdata", 10<<20)
+	global.Redis.Del(context.Background(), "meal:11")
+
+	// 先读一次写入缓存
+	_, err := svc.GetByID(newTestGinContext(), 11)
+	require.NoError(t, err)
+
+	// 命中缓存的情况下删除必须能正确识别 UserID 并成功删除
+	err = svc.Delete(newTestGinContext(), 7, 11)
+	require.NoError(t, err)
+	mockRepo.AssertExpectations(t)
+}

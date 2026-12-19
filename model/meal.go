@@ -12,7 +12,7 @@ const (
 	MealTypeBreakfast MealType = 1
 	MealTypeLunch     MealType = 2
 	MealTypeDinner    MealType = 3
-	// MealTypeSnack     MealType = 4
+	MealTypeSnack     MealType = 4
 )
 
 func (m MealType) String() string {
@@ -23,8 +23,8 @@ func (m MealType) String() string {
 		return "午餐"
 	case MealTypeDinner:
 		return "晚餐"
-	// case MealTypeSnack:
-	// 	return "零食"
+	case MealTypeSnack:
+		return "零食"
 	default:
 		return "未知"
 	}

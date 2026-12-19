@@ -120,7 +120,11 @@ func (s *ChatService) Chat(ctx context.Context, userID uint, question string) (<
 				break
 			}
 
-			ch <- result.Content
+			select {
+			case ch <- result.Content:
+			case <-ctx.Done():
+				return
+			}
 
 		}
 

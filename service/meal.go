@@ -4,6 +4,7 @@ import (
 	"IndulgenceMealPlan/global"
 	"IndulgenceMealPlan/model"
 	"IndulgenceMealPlan/repository"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -37,6 +38,73 @@ func NewMealService(repo repository.IMealRepository, uploadDir string, maxSize i
 	return &MealService{repo: repo, uploadDir: uploadDir, maxSize: maxSize}
 }
 
+func isAllowedImageExt(ext string) bool {
+	switch ext {
+	case ".jpg", ".jpeg", ".png", ".gif", ".webp":
+		return true
+	default:
+		return false
+	}
+}
+
+func invalidateUserMealCache(ctx context.Context, userID uint) {
+	if global.Redis == nil {
+		return
+	}
+	script := redis.NewScript(`
+		-- 删除主键
+		redis.call("DEL", "meals:user:" .. KEYS[1])
+
+		-- 扫描并删除所有相关键
+		local cursor = "0"
+		repeat
+			local res = redis.call("SCAN", cursor, "MATCH", "meals:user:" .. KEYS[1] .. ":*", "COUNT", 100)
+			cursor = res[1]
+			local keys = res[2]
+
+			if #keys > 0 then
+				redis.call("DEL", unpack(keys))
+			end
+		until cursor == "0"
+
+		return true
+	`)
+	if err := script.Run(ctx, global.Redis, []string{strconv.FormatUint(uint64(userID), 10)}).Err(); err != nil && global.Logger != nil {
+		global.Logger.Warnw("缓存删除失败", "error", err)
+	}
+}
+
+func invalidateMealCache(ctx context.Context, mealID, userID uint) {
+	if global.Redis == nil {
+		return
+	}
+	script := redis.NewScript(`
+		redis.call("DEL", "meal:" .. KEYS[1])
+		redis.call("DEL", "meals:user:" .. KEYS[2])
+
+		local cursor = "0"
+		repeat
+			local res = redis.call("SCAN", cursor, "MATCH", "meals:user:" .. KEYS[2] .. ":*", "COUNT", 100)
+			cursor = res[1]
+			for _, key in ipairs(res[2]) do
+				redis.call("DEL", key)
+			end
+		until cursor == "0"
+
+		return true
+	`)
+	if err := script.Run(
+		ctx,
+		global.Redis,
+		[]string{
+			strconv.FormatUint(uint64(mealID), 10),
+			strconv.FormatUint(uint64(userID), 10),
+		},
+	).Err(); err != nil && global.Logger != nil {
+		global.Logger.Warnw("缓存删除失败", "error", err)
+	}
+}
+
 // Create 创建新用餐记录，支持图片上传
 func (s *MealService) Create(c *gin.Context, meal *model.Meal) error {
 	file, err := c.FormFile("image")
@@ -46,7 +114,7 @@ func (s *MealService) Create(c *gin.Context, meal *model.Meal) error {
 		}
 
 		ext := strings.ToLower(filepath.Ext(file.Filename))
-		if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif" && ext != ".webp" {
+		if !isAllowedImageExt(ext) {
 			return fmt.Errorf("不支持的图片格式: %s", ext)
 		}
 
@@ -60,49 +128,27 @@ func (s *MealService) Create(c *gin.Context, meal *model.Meal) error {
 		meal.ImagePath = filename
 	}
 
-	ctx := c.Request.Context()
-	script := redis.NewScript(`
-		-- 删除主键
-		redis.call("DEL", "meals:user:" .. KEYS[1])
-
-		-- 扫描并删除所有相关键
-		local cursor = "0"
-		repeat
-			local res = redis.call("SCAN", cursor, "MATCH", "meals:user:" .. KEYS[1] .. ":*", "COUNT", 100)
-			cursor = res[1]
-			local keys = res[2]
-			
-			if #keys > 0 then
-				redis.call("DEL", unpack(keys))
-			end
-		until cursor == "0"
-
-		return true
-	`)
-
-	err = script.Run(
-		ctx,
-		global.Redis,
-		[]string{
-			strconv.FormatUint(uint64(meal.UserID), 10),
-		},
-	).Err()
-
-	if err != nil {
-		global.Logger.Warnw("缓存删除失败", "error", err)
+	if err := s.repo.Create(meal); err != nil {
+		if meal.ImagePath != "" {
+			os.Remove(filepath.Join(s.uploadDir, meal.ImagePath))
+		}
+		return err
 	}
 
-	return s.repo.Create(meal)
+	invalidateUserMealCache(c.Request.Context(), meal.UserID)
+	return nil
 }
 
 // GetByID 根据 MealID 获取用餐记录
 func (s *MealService) GetByID(c *gin.Context, id uint) (*model.Meal, error) {
 	ctx := c.Request.Context()
 
-	if str := global.Redis.Get(ctx, "meal:"+fmt.Sprint(id)).Val(); str != "" {
-		err := json.Unmarshal([]byte(str), &model.Meal{})
-		if err == nil {
-			return &model.Meal{}, nil
+	if global.Redis != nil {
+		if str := global.Redis.Get(ctx, "meal:"+fmt.Sprint(id)).Val(); str != "" {
+			var meal model.Meal
+			if err := json.Unmarshal([]byte(str), &meal); err == nil {
+				return &meal, nil
+			}
 		}
 	}
 
@@ -111,12 +157,11 @@ func (s *MealService) GetByID(c *gin.Context, id uint) (*model.Meal, error) {
 		return nil, err
 	}
 
-	jsonData, err := json.Marshal(meal)
-	if err != nil {
-		return nil, err
+	if global.Redis != nil {
+		if jsonData, err := json.Marshal(meal); err == nil {
+			global.Redis.Set(ctx, "meal:"+fmt.Sprint(id), jsonData, time.Minute*10)
+		}
 	}
-
-	global.Redis.Set(ctx, "meal:"+fmt.Sprint(id), jsonData, time.Minute*10)
 
 	return meal, nil
 }
@@ -161,19 +206,20 @@ func (s *MealService) GetMealsNoCache(userID uint) ([]model.Meal, error) {
 
 // Update 更新用餐记录，支持图片替换
 func (s *MealService) Update(c *gin.Context, meal *model.Meal) error {
+	oldImage := meal.ImagePath
+	var newImage string
+
 	file, err := c.FormFile("image")
 	if err == nil {
 		if file.Size > s.maxSize {
 			return fmt.Errorf("图片大小超过限制（最大 %d 字节）", s.maxSize)
 		}
 
-		// 删除旧图片
-		if meal.ImagePath != "" {
-			oldPath := filepath.Join(s.uploadDir, meal.ImagePath)
-			os.Remove(oldPath)
+		ext := strings.ToLower(filepath.Ext(file.Filename))
+		if !isAllowedImageExt(ext) {
+			return fmt.Errorf("不支持的图片格式: %s", ext)
 		}
 
-		ext := strings.ToLower(filepath.Ext(file.Filename))
 		filename := fmt.Sprintf("%d%s", time.Now().UnixNano(), ext)
 		savePath := filepath.Join(s.uploadDir, filename)
 
@@ -181,47 +227,29 @@ func (s *MealService) Update(c *gin.Context, meal *model.Meal) error {
 			return fmt.Errorf("保存图片失败: %w", err)
 		}
 
+		newImage = filename
 		meal.ImagePath = filename
 	}
 
-	ctx := c.Request.Context()
-	script := redis.NewScript(`
-		redis.call("DEL", "meal:" .. KEYS[1])
-		redis.call("DEL", "meals:user:" .. KEYS[2])
-
-		local cursor = "0"
-		repeat
-			local res = redis.call("SCAN", cursor, "MATCH", "meals:user:" .. KEYS[2] .. ":*", "COUNT", 100)
-			cursor = res[1]
-			for _, key in ipairs(res[2]) do
-				redis.call("DEL", key)
-			end
-		until cursor == "0"
-
-		return true
-	`)
-
-	err = script.Run(
-		ctx,
-		global.Redis,
-		[]string{
-			strconv.FormatUint(uint64(meal.ID), 10),
-			strconv.FormatUint(uint64(meal.UserID), 10),
-		},
-	).Err()
-
-	if err != nil {
-		global.Logger.Warnw("缓存删除失败", "error", err)
+	if err := s.repo.Update(meal); err != nil {
+		if newImage != "" {
+			os.Remove(filepath.Join(s.uploadDir, newImage))
+			meal.ImagePath = oldImage
+		}
+		return err
 	}
 
-	return s.repo.Update(meal)
+	if newImage != "" && oldImage != "" {
+		os.Remove(filepath.Join(s.uploadDir, oldImage))
+	}
+
+	invalidateMealCache(c.Request.Context(), meal.ID, meal.UserID)
+	return nil
 }
 
 // Delete 删除用餐记录，同时删除关联图片
 func (s *MealService) Delete(c *gin.Context, userid, id uint) error {
-
 	meal, err := s.GetByID(c, id)
-
 	if err != nil {
 		return err
 	}
@@ -230,47 +258,17 @@ func (s *MealService) Delete(c *gin.Context, userid, id uint) error {
 		return fmt.Errorf("无权限删除该记录")
 	}
 
-	ctx := c.Request.Context()
-
-	script := redis.NewScript(`
-		redis.call("DEL", "meal:" .. KEYS[1])
-		redis.call("DEL", "meals:user:" .. KEYS[2])
-
-		local cursor = "0"
-		repeat
-			local res = redis.call("SCAN", cursor, "MATCH", "meals:user:" .. KEYS[2] .. ":*", "COUNT", 100)
-			cursor = res[1]
-			for _, key in ipairs(res[2]) do
-				redis.call("DEL", key)
-			end
-		until cursor == "0"
-
-		return true
-	`)
-
-	err = script.Run(
-		ctx,
-		global.Redis,
-		[]string{
-			strconv.FormatUint(uint64(id), 10),
-			strconv.FormatUint(uint64(userid), 10),
-		},
-	).Err()
-
-	if err != nil {
-		global.Logger.Warnw("缓存删除失败", "error", err)
+	if err := s.repo.Delete(id); err != nil {
+		return err
 	}
 
-	// global.Redis.Del(ctx, "meal:"+fmt.Sprint(id))
-	// global.Redis.Del(ctx, "meals:user:"+fmt.Sprint(userid))
-
-	// 删除关联图片
+	invalidateMealCache(c.Request.Context(), id, userid)
 
 	if meal.ImagePath != "" {
 		os.Remove(filepath.Join(s.uploadDir, meal.ImagePath))
 	}
 
-	return s.repo.Delete(id)
+	return nil
 }
 
 type DateRangeResult struct {

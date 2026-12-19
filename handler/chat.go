@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -44,7 +45,10 @@ func (h *ChatHandler) Chat(c *gin.Context) {
 		return
 	}
 
-	// SSE 流式推送
+	// SSE 流式推送：放开全局 WriteTimeout 限制，避免长对话在 15s 被服务端截断
+	rc := http.NewResponseController(c.Writer)
+	_ = rc.SetWriteDeadline(time.Time{})
+
 	c.Writer.Header().Set("Content-Type", "text/event-stream")
 	c.Writer.Header().Set("Cache-Control", "no-cache")
 	c.Writer.Header().Set("Connection", "keep-alive")
